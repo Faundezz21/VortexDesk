@@ -1,9 +1,6 @@
 import type { TicketStatus, UserRole } from "./types";
 
-/**
- * Plazo máximo (en días) tras el cierre de un ticket en el que un cliente
- * todavía puede solicitar su reapertura.
- */
+// plazo maximo en dias tras el cierre para que un cliente reabra un ticket
 export const REOPEN_WINDOW_DAYS = 7;
 
 export interface TransitionContext {
@@ -28,10 +25,7 @@ const VALID_TRANSITIONS: Record<TicketStatus, readonly TicketStatus[]> = {
   CERRADO: ["ABIERTO"],
 };
 
-/**
- * Evalúa si una transición de estado es válida según la máquina de estados
- * estricta y los permisos del rol sobre el ticket.
- */
+// evalua si una transicion es valida segun la maquina de estados y el rol
 export function canTransition(ctx: TransitionContext): TransitionResult {
   const { from, to, actorRole, isTicketOwner, closedAt, now = new Date() } = ctx;
 
@@ -50,7 +44,7 @@ export function canTransition(ctx: TransitionContext): TransitionResult {
     };
   }
 
-  // Reglas de negocio por rol
+  // reglas de negocio por rol
   if (actorRole === "CLIENTE") {
     if (!isTicketOwner) {
       return {
@@ -59,7 +53,7 @@ export function canTransition(ctx: TransitionContext): TransitionResult {
       };
     }
 
-    // Un cliente nunca puede pasar a EN_PROGRESO desde ABIERTO, ni marcar ESPERANDO_CLIENTE o RESUELTO
+    // un cliente nunca puede pasar a en_progreso, esperando_cliente ni resuelto
     if (from === "ABIERTO" && to === "EN_PROGRESO") {
       return {
         allowed: false,
@@ -74,7 +68,7 @@ export function canTransition(ctx: TransitionContext): TransitionResult {
       };
     }
 
-    // Reapertura de ticket cerrado: solo dentro de REOPEN_WINDOW_DAYS
+    // reapertura de ticket cerrado permitida solo dentro de reopen_window_days
     if (from === "CERRADO" && to === "ABIERTO") {
       if (!closedAt) {
         return {
@@ -95,9 +89,7 @@ export function canTransition(ctx: TransitionContext): TransitionResult {
     return { allowed: true };
   }
 
-  // AGENTE y ADMIN: pueden ejecutar las transiciones válidas del grafo,
-  // pero si es AGENTE y reabre un ticket cerrado fuera de plazo también se restringe si es necesario.
-  // Permitimos a ADMIN reabrir siempre; a AGENTE dentro de la ventana o si está en el grafo.
+  // solo admin puede reabrir tickets cerrados fuera de plazo
   if (from === "CERRADO" && to === "ABIERTO" && actorRole === "AGENTE" && closedAt) {
     const elapsedMs = now.getTime() - closedAt.getTime();
     const maxWindowMs = REOPEN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
@@ -112,9 +104,7 @@ export function canTransition(ctx: TransitionContext): TransitionResult {
   return { allowed: true };
 }
 
-/**
- * Lanza un error descriptivo si la transición no está permitida.
- */
+// lanza error descriptivo si la transicion no esta permitida
 export function assertTransition(ctx: TransitionContext): void {
   const result = canTransition(ctx);
   if (!result.allowed) {
@@ -122,9 +112,7 @@ export function assertTransition(ctx: TransitionContext): void {
   }
 }
 
-/**
- * Devuelve los estados destino permitidos para mostrar en la UI según rol y contexto.
- */
+// devuelve los estados destino permitidos para la ui segun rol y contexto
 export function getAllowedNextStatuses(
   params: Omit<TransitionContext, "to">
 ): TicketStatus[] {
