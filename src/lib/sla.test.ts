@@ -31,7 +31,7 @@ describe("Motor de SLA (lib/sla.ts)", () => {
   });
 
   it("marca EN_TIEMPO cuando queda más del 25% de la ventana", () => {
-    // CRITICA = 2h -> 25% = 30m. A los 60m queda 50%
+    // ventana critica de 2h -> 25% = 30m, a los 60m queda 50%
     const now = new Date("2026-06-01T11:00:00.000Z");
     const result = evaluateSlaStatus({
       createdAt: baseDate,
@@ -47,7 +47,7 @@ describe("Motor de SLA (lib/sla.ts)", () => {
   });
 
   it("marca POR_VENCER exactamente en el umbral del 25% y por debajo", () => {
-    // CRITICA = 2h -> 25% = 30m restantes -> 11:30
+    // ventana critica de 2h -> 25% = 30m restantes -> 11:30
     const atThreshold = new Date("2026-06-01T11:30:00.000Z");
     const resultAt = evaluateSlaStatus({
       createdAt: baseDate,
@@ -60,7 +60,7 @@ describe("Motor de SLA (lib/sla.ts)", () => {
     expect(resultAt.label).toBe("Por vencer");
     expect(resultAt.percentRemaining).toBe(25);
 
-    // 1 segundo antes de vencer -> sigue POR_VENCER
+    // 1 segundo antes de vencer sigue por vencer
     const oneSecLeft = new Date("2026-06-01T11:59:59.000Z");
     const resultNear = evaluateSlaStatus({
       createdAt: baseDate,
@@ -88,7 +88,7 @@ describe("Motor de SLA (lib/sla.ts)", () => {
   });
 
   it("evalúa tickets RESUELTOS o CERRADOS contra resolvedAt (CUMPLIDO vs VENCIDO)", () => {
-    const resolvedOnTime = new Date("2026-06-01T17:00:00.000Z"); // ALTA (8h -> 18:00)
+    const resolvedOnTime = new Date("2026-06-01T17:00:00.000Z"); // prioridad alta 8h -> 18:00
     const laterNow = new Date("2026-06-05T10:00:00.000Z");
 
     const fulfilled = evaluateSlaStatus({

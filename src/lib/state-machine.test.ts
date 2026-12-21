@@ -132,7 +132,7 @@ describe("Máquina de estados estricta (lib/state-machine.ts)", () => {
       }).allowed
     ).toBe(false);
 
-    // Un ADMIN sí puede reabrir fuera de plazo
+    // un admin si puede reabrir fuera de plazo
     expect(
       canTransition({
         from: "CERRADO",

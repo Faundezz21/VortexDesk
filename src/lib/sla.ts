@@ -1,12 +1,6 @@
 import type { SlaHealth, TicketPriority, TicketStatus } from "./types";
 
-/**
- * Horas de SLA por prioridad:
- * - BAJA: 48h
- * - MEDIA: 24h
- * - ALTA: 8h
- * - CRITICA: 2h
- */
+// horas de sla por prioridad: baja 48h, media 24h, alta 8h, critica 2h
 export const SLA_HOURS_BY_PRIORITY: Record<TicketPriority, number> = {
   BAJA: 48,
   MEDIA: 24,
@@ -14,9 +8,7 @@ export const SLA_HOURS_BY_PRIORITY: Record<TicketPriority, number> = {
   CRITICA: 2,
 };
 
-/**
- * Umbral de porcentaje restante del SLA para considerar el ticket "Por vencer" (25%).
- */
+// umbral de porcentaje restante para marcar el ticket por vencer
 export const SLA_WARNING_THRESHOLD_RATIO = 0.25;
 
 export interface SlaEvaluation {
@@ -29,9 +21,7 @@ export interface SlaEvaluation {
   isBreached: boolean;
 }
 
-/**
- * Calcula la fecha límite de SLA sumando las horas correspondientes a la prioridad.
- */
+// calcula fecha limite de sla sumando las horas de la prioridad
 export function calculateSlaDeadline(
   createdAt: Date,
   priority: TicketPriority
@@ -40,9 +30,7 @@ export function calculateSlaDeadline(
   return new Date(createdAt.getTime() + hours * 60 * 60 * 1000);
 }
 
-/**
- * Evalúa el estado actual del SLA de un ticket de forma pura y determinista.
- */
+// evalua el estado actual del sla de forma pura y determinista
 export function evaluateSlaStatus(params: {
   createdAt: Date;
   priority: TicketPriority;
@@ -131,9 +119,7 @@ export function evaluateSlaStatus(params: {
   };
 }
 
-/**
- * Formatea el tiempo restante o excedido en una cadena legible en español.
- */
+// formatea el tiempo restante o excedido en texto legible
 export function formatSlaRemaining(remainingMs: number): string {
   const absMs = Math.abs(remainingMs);
   const totalMinutes = Math.floor(absMs / (60 * 1000));

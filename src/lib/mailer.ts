@@ -20,10 +20,7 @@ export interface TicketEmailPayload {
   bodyText: string;
 }
 
-/**
- * Envía un correo de notificación al servidor SMTP local (Mailpit en localhost:1025).
- * No lanza excepción si el servidor SMTP no está disponible para no bloquear el flujo.
- */
+// envia correo al smtp local (mailpit) sin lanzar error si no esta disponible
 export async function sendTicketNotification(
   payload: TicketEmailPayload
 ): Promise<void> {

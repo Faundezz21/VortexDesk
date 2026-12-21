@@ -34,7 +34,7 @@ export function publishTicketEvent(
     try {
       listener(fullEvent);
     } catch {
-      // Ignora listeners desconectados
+      // ignora listeners desconectados
     }
   }
 }

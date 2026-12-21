@@ -25,7 +25,7 @@ const credentialsSchema = z.object({
   password: z.string().min(6),
 });
 
-const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 días
+const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 dias
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma) as never,
