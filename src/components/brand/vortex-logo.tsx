@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 export function VortexLogo({
@@ -9,6 +10,10 @@ export function VortexLogo({
   showSubtitle?: boolean;
   className?: string;
 }) {
+  const uid = useId().replace(/:/g, "");
+  const bgId = `vd-bg-${uid}`;
+  const accentId = `vd-accent-${uid}`;
+
   const iconSizes = {
     sm: "h-8 w-8",
     md: "h-9 w-9",
@@ -40,7 +45,7 @@ export function VortexLogo({
       >
         <defs>
           <linearGradient
-            id="vd-bg"
+            id={bgId}
             x1="0"
             y1="0"
             x2="64"
@@ -51,7 +56,7 @@ export function VortexLogo({
             <stop offset="100%" stopColor="#1e293b" />
           </linearGradient>
           <linearGradient
-            id="vd-accent"
+            id={accentId}
             x1="14"
             y1="14"
             x2="50"
@@ -62,10 +67,10 @@ export function VortexLogo({
             <stop offset="100%" stopColor="#818cf8" />
           </linearGradient>
         </defs>
-        <rect width="64" height="64" rx="16" fill="url(#vd-bg)" />
+        <rect width="64" height="64" rx="16" fill={`url(#${bgId})`} />
         <path
           d="M32 14C41.941 14 50 22.059 50 32C50 36.12 48.616 39.917 46.288 42.952"
-          stroke="url(#vd-accent)"
+          stroke={`url(#${accentId})`}
           strokeWidth="4.5"
           strokeLinecap="round"
         />
@@ -77,7 +82,7 @@ export function VortexLogo({
         />
         <path
           d="M32 22C37.523 22 42 26.477 42 32C42 37.523 37.523 42 32 42C26.477 42 22 37.523 22 32"
-          stroke="url(#vd-accent)"
+          stroke={`url(#${accentId})`}
           strokeWidth="4"
           strokeLinecap="round"
         />
