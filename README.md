@@ -1,31 +1,37 @@
 <p align="left">
-  <img src="assets/logo.svg" alt="vortexdesk logo" width="56" height="56" />
+  <img src="assets/logo.svg" alt="VortexDesk logo" width="56" height="56" />
 </p>
 
-# vortexdesk
+# VortexDesk
 
-mesa de ayuda y gestion de tickets 100% local y portable.
+Desarrollado por [Faundezz21](https://github.com/Faundezz21) · [Portafolio](https://cfdevelopment.cl)
 
-## stack
+<p align="left">
+  <a href="https://desk.cfdevelopment.cl"><img src="https://img.shields.io/badge/Demo_en_vivo-desk.cfdevelopment.cl-E5243B?style=for-the-badge&logo=vercel&logoColor=white" alt="Demo en vivo" /></a>
+</p>
 
-- next.js (app router) + react + typescript (strict)
-- tailwind css + tanstack table
-- postgresql + prisma orm
-- auth.js con credenciales locales y sesiones persistidas en base de datos
-- server-sent events (sse) en `/api/events`
-- adjuntos locales en `./uploads` via `/api/uploads/[id]`
-- nodemailer + mailpit en `localhost:8025`
-- vitest para pruebas de `sla.ts` y `state-machine.ts`
+Mesa de ayuda y gestión de tickets Full Stack con eventos en tiempo real (SSE), control automático de SLA por prioridad, base de conocimiento y roles.
 
-## instalacion y uso local
+<p align="center">
+  <img src="https://cfdevelopment.cl/assets/projects/vortexdesk.png" alt="Vista general de VortexDesk con tickets, SLA y métricas" width="100%" />
+</p>
 
-1. levantar postgres y mailpit:
+## Stack
+
+- **Frontend:** Next.js 16 (App Router) + React 19 + TypeScript (strict) + Tailwind CSS + TanStack Table
+- **Backend & DB:** PostgreSQL + Prisma ORM + Auth.js (sesiones persistidas en base de datos)
+- **Tiempo real y archivos:** Server-Sent Events (SSE) en `/api/events` y adjuntos vía `/api/uploads/[id]`
+- **Despliegue y pruebas:** Vercel, Nodemailer + Mailpit (`localhost:8025`) y Vitest (`sla.ts` y `state-machine.ts`)
+
+## Instalación y uso local
+
+1. Levantar PostgreSQL y Mailpit:
 
 ```bash
 docker compose up -d
 ```
 
-2. instalar dependencias y preparar la base de datos:
+2. Instalar dependencias y preparar la base de datos:
 
 ```bash
 npm install
@@ -34,24 +40,24 @@ npx prisma db push
 npm run db:seed
 ```
 
-3. iniciar en desarrollo:
+3. Iniciar en desarrollo:
 
 ```bash
 npm run dev
 ```
 
-- app: `http://localhost:3000`
-- mailpit: `http://localhost:8025`
+- App: `http://localhost:3000`
+- Mailpit: `http://localhost:8025`
 
-## usuarios demo (seed)
+## Usuarios demo (seed)
 
-clave para todos: `Vortex123!`
+Clave para todos: `Vortex123!`
 
-- admin: `admin@vortexdesk.local`
-- agente: `agente@vortexdesk.local`
-- cliente: `cliente@vortexdesk.local`
+- Admin: `admin@vortexdesk.local`
+- Agente: `agente@vortexdesk.local`
+- Cliente: `cliente@vortexdesk.local`
 
-## pruebas
+## Pruebas
 
 ```bash
 npm test
