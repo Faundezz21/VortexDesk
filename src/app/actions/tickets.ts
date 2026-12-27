@@ -16,7 +16,7 @@ import {
   type TicketStatus,
   type UserRole,
 } from "@/lib/types";
-import { saveUploadedFiles } from "@/lib/uploads";
+import { deleteStoredFiles, saveUploadedFiles } from "@/lib/uploads";
 
 const createTicketSchema = z.object({
   title: z.string().min(4, "El título debe tener al menos 4 caracteres").max(160),
@@ -406,4 +406,30 @@ export async function assignTicketAction(
   revalidatePath(`/tickets/${ticket.id}`);
   revalidatePath("/tickets");
   return { error: null };
+}
+
+export async function deleteTicketAction(ticketId: string) {
+  const user = await requireSession();
+  if (user.role !== "ADMIN") {
+    return { error: "Solo un administrador puede eliminar tickets." };
+  }
+
+  const ticket = await prisma.ticket.findUnique({
+    where: { id: ticketId },
+    include: {
+      attachments: { select: { storedName: true } },
+    },
+  });
+
+  if (!ticket) {
+    return { error: "Ticket no encontrado." };
+  }
+
+  const storedNames = ticket.attachments.map((a) => a.storedName);
+  await prisma.ticket.delete({ where: { id: ticket.id } });
+  await deleteStoredFiles(storedNames);
+
+  publishTicketEvent({ type: "ticket:updated", ticketId: ticket.id });
+  revalidatePath("/tickets");
+  redirect("/tickets");
 }

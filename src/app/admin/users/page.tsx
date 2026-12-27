@@ -7,6 +7,7 @@ import {
 import { AppShell } from "@/components/layout/app-shell";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSidebarCounts } from "@/lib/ticket-queries";
 import type { UserRole } from "@/lib/types";
 
 export default async function AdminUsersPage() {
@@ -18,17 +19,20 @@ export default async function AdminUsersPage() {
     redirect("/tickets");
   }
 
-  const users = await prisma.user.findMany({
-    orderBy: { createdAt: "asc" },
-    include: {
-      _count: {
-        select: {
-          createdTickets: true,
-          assignedTickets: true,
+  const [users, sidebarCounts] = await Promise.all([
+    prisma.user.findMany({
+      orderBy: { createdAt: "asc" },
+      include: {
+        _count: {
+          select: {
+            createdTickets: true,
+            assignedTickets: true,
+          },
         },
       },
-    },
-  });
+    }),
+    getSidebarCounts(session.user.id, session.user.role as UserRole),
+  ]);
 
   const rows: AdminUserRow[] = users.map((u) => ({
     id: u.id,
@@ -48,6 +52,7 @@ export default async function AdminUsersPage() {
           email: session.user.email,
           role: session.user.role as UserRole,
         }}
+        counts={sidebarCounts}
       >
         <UsersClient users={rows} currentUserId={session.user.id} />
       </AppShell>

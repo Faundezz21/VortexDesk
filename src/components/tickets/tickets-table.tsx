@@ -6,13 +6,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   flexRender,
   getCoreRowModel,
-  getFilteredRowModel,
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
-import { ArrowRight, Search, X } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Download, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -59,7 +58,19 @@ const QUICK_VIEWS = [
   { value: "ALL", label: "Todos" },
 ] as const;
 
-export function TicketsTable({ data }: { data: TicketRow[] }) {
+export function TicketsTable({
+  data,
+  counts,
+  page,
+  totalPages,
+  totalFiltered,
+}: {
+  data: TicketRow[];
+  counts: { ACTIVE: number; DONE: number; ALL: number };
+  page: number;
+  totalPages: number;
+  totalFiltered: number;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -78,7 +89,7 @@ export function TicketsTable({ data }: { data: TicketRow[] }) {
   }, [qParam]);
 
   const updateUrlParams = React.useCallback(
-    (updates: Record<string, string | null>) => {
+    (updates: Record<string, string | null>, resetPage = true) => {
       const params = new URLSearchParams(searchParams.toString());
       for (const [key, value] of Object.entries(updates)) {
         if (!value || value === "ALL") {
@@ -86,6 +97,9 @@ export function TicketsTable({ data }: { data: TicketRow[] }) {
         } else {
           params.set(key, value);
         }
+      }
+      if (resetPage && !("page" in updates)) {
+        params.delete("page");
       }
       const qs = params.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
@@ -98,45 +112,9 @@ export function TicketsTable({ data }: { data: TicketRow[] }) {
       if (searchInput !== qParam) {
         updateUrlParams({ q: searchInput.trim() || null });
       }
-    }, 200);
+    }, 250);
     return () => clearTimeout(timer);
   }, [searchInput, qParam, updateUrlParams]);
-
-  const counts = React.useMemo(() => {
-    let active = 0;
-    let done = 0;
-    for (const row of data) {
-      if (row.status === "RESUELTO" || row.status === "CERRADO") done += 1;
-      else active += 1;
-    }
-    return { ACTIVE: active, DONE: done, ALL: data.length };
-  }, [data]);
-
-  const filteredData = React.useMemo(() => {
-    const q = qParam.trim().toLowerCase();
-    return data.filter((row) => {
-      if (statusParam === "ACTIVE") {
-        if (row.status === "RESUELTO" || row.status === "CERRADO") return false;
-      } else if (statusParam === "DONE") {
-        if (row.status !== "RESUELTO" && row.status !== "CERRADO") return false;
-      } else if (statusParam !== "ALL" && row.status !== statusParam) {
-        return false;
-      }
-
-      if (unassignedParam && row.assigneeName !== null) return false;
-      if (priorityParam !== "ALL" && row.priority !== priorityParam) return false;
-
-      if (q) {
-        const matches =
-          row.title.toLowerCase().includes(q) ||
-          `#${row.number}`.includes(q) ||
-          row.authorName.toLowerCase().includes(q) ||
-          row.category.toLowerCase().includes(q);
-        if (!matches) return false;
-      }
-      return true;
-    });
-  }, [data, qParam, statusParam, priorityParam, unassignedParam]);
 
   const sorting: SortingState = React.useMemo(
     () => [{ id: sortParam, desc: dirParam === "desc" }],
@@ -222,7 +200,7 @@ export function TicketsTable({ data }: { data: TicketRow[] }) {
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: filteredData,
+    data,
     columns,
     state: { sorting },
     onSortingChange: (updater) => {
@@ -237,26 +215,34 @@ export function TicketsTable({ data }: { data: TicketRow[] }) {
     },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
   });
 
   const hasFilters =
     qParam !== "" ||
+    unassignedParam ||
     (statusParam !== "ACTIVE" && statusParam !== "ALL") ||
     priorityParam !== "ALL";
+
+  const exportParams = new URLSearchParams();
+  if (qParam) exportParams.set("q", qParam);
+  if (statusParam) exportParams.set("status", statusParam);
+  if (priorityParam !== "ALL") exportParams.set("priority", priorityParam);
+  if (unassignedParam) exportParams.set("unassigned", "true");
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="inline-flex w-fit rounded-lg border border-slate-200 bg-white p-1">
           {QUICK_VIEWS.map((view) => {
-            const active = statusParam === view.value;
+            const active = statusParam === view.value && !unassignedParam;
             return (
               <button
                 key={view.value}
                 type="button"
-                onClick={() => updateUrlParams({ status: view.value })}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                onClick={() =>
+                  updateUrlParams({ status: view.value, unassigned: null })
+                }
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? "bg-slate-900 text-white"
                     : "text-slate-600 hover:text-slate-900"
@@ -277,7 +263,7 @@ export function TicketsTable({ data }: { data: TicketRow[] }) {
           })}
         </div>
 
-        <div className="flex flex-1 items-center justify-end gap-2 sm:max-w-md">
+        <div className="flex flex-1 items-center justify-end gap-2 sm:max-w-lg">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <Input
@@ -292,7 +278,7 @@ export function TicketsTable({ data }: { data: TicketRow[] }) {
             aria-label="Filtrar por prioridad"
             value={priorityParam}
             onChange={(e) => updateUrlParams({ priority: e.target.value })}
-            className="w-36"
+            className="w-32"
           >
             <option value="ALL">Prioridad</option>
             <option value="CRITICA">Crítica</option>
@@ -301,6 +287,15 @@ export function TicketsTable({ data }: { data: TicketRow[] }) {
             <option value="BAJA">Baja</option>
           </Select>
 
+          <a
+            href={`/api/tickets/export?${exportParams.toString()}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            title="Descargar lista filtrada en CSV"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">CSV</span>
+          </a>
+
           {hasFilters && (
             <Button
               type="button"
@@ -308,7 +303,12 @@ export function TicketsTable({ data }: { data: TicketRow[] }) {
               size="sm"
               onClick={() => {
                 setSearchInput("");
-                updateUrlParams({ q: null, status: "ACTIVE", priority: null });
+                updateUrlParams({
+                  q: null,
+                  status: "ACTIVE",
+                  priority: null,
+                  unassigned: null,
+                });
               }}
               title="Restablecer filtros"
             >
@@ -367,6 +367,41 @@ export function TicketsTable({ data }: { data: TicketRow[] }) {
           </TableBody>
         </Table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Página <strong>{page}</strong> de <strong>{totalPages}</strong> ·{" "}
+            {totalFiltered} resultados
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() =>
+                updateUrlParams({ page: String(page - 1) }, false)
+              }
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Anterior
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={page >= totalPages}
+              onClick={() =>
+                updateUrlParams({ page: String(page + 1) }, false)
+              }
+            >
+              Siguiente
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

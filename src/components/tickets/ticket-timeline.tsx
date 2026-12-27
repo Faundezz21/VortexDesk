@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Activity, Lock, MessageSquare, Paperclip, Send } from "lucide-react";
+import { Activity, Lock, MessageSquare, Paperclip, Send, Zap } from "lucide-react";
 import { addTicketMessageAction } from "@/app/actions/tickets";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AGENT_RESPONSE_MACROS } from "@/lib/macros";
 import type { UserRole } from "@/lib/types";
 
 export interface TimelineAttachment {
@@ -54,6 +55,7 @@ export function TicketTimeline({
 }) {
   const isStaff = currentUserRole === "AGENTE" || currentUserRole === "ADMIN";
   const [isInternal, setIsInternal] = React.useState(false);
+  const [content, setContent] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -63,6 +65,7 @@ export function TicketTimeline({
     setError(null);
     const formData = new FormData(e.currentTarget);
     formData.set("ticketId", ticketId);
+    formData.set("content", content);
     formData.set("isInternal", String(isStaff && isInternal));
 
     startTransition(async () => {
@@ -71,9 +74,14 @@ export function TicketTimeline({
         setError(res.error);
       } else {
         formRef.current?.reset();
+        setContent("");
         setIsInternal(false);
       }
     });
+  }
+
+  function applyMacro(macroText: string) {
+    setContent((prev) => (prev.trim() ? `${prev.trim()}\n\n${macroText}` : macroText));
   }
 
   return (
@@ -237,6 +245,25 @@ export function TicketTimeline({
             )}
           </div>
 
+          {isStaff && !isInternal && (
+            <div className="mb-3 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                <Zap className="h-3 w-3 text-amber-500" />
+                Macros:
+              </span>
+              {AGENT_RESPONSE_MACROS.map((macro) => (
+                <button
+                  key={macro.id}
+                  type="button"
+                  onClick={() => applyMacro(macro.content)}
+                  className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  {macro.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {error && (
             <div className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
               {error}
@@ -245,6 +272,8 @@ export function TicketTimeline({
 
           <Textarea
             name="content"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
             placeholder={
               isInternal
                 ? "Escribe una nota interna visible únicamente para Agentes y Administradores..."

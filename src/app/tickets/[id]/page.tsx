@@ -18,6 +18,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSidebarCounts } from "@/lib/ticket-queries";
 import type { TicketPriority, TicketStatus, UserRole } from "@/lib/types";
 
 export default async function TicketDetailPage({
@@ -66,13 +67,16 @@ export default async function TicketDetailPage({
     redirect("/tickets");
   }
 
-  const staffMembers = isStaff
-    ? await prisma.user.findMany({
-        where: { role: { in: ["AGENTE", "ADMIN"] } },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      })
-    : [];
+  const [staffMembers, sidebarCounts] = await Promise.all([
+    isStaff
+      ? prisma.user.findMany({
+          where: { role: { in: ["AGENTE", "ADMIN"] } },
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        })
+      : Promise.resolve([]),
+    getSidebarCounts(session.user.id, session.user.role as UserRole),
+  ]);
 
   const timelineItems: TimelineItem[] = [
     ...ticket.messages.map((m) => ({
@@ -109,6 +113,7 @@ export default async function TicketDetailPage({
           email: session.user.email,
           role: session.user.role as UserRole,
         }}
+        counts={sidebarCounts}
       >
         <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

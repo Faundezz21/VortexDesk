@@ -23,6 +23,7 @@ import { VortexLogo } from "@/components/brand/vortex-logo";
 import { Footer } from "@/components/layout/footer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { SidebarCounts } from "@/lib/ticket-queries";
 import { USER_ROLE_LABELS, type UserRole } from "@/lib/types";
 
 function getInitials(nameOrEmail: string): string {
@@ -36,6 +37,7 @@ function getInitials(nameOrEmail: string): string {
 
 export function AppShell({
   user,
+  counts,
   children,
 }: {
   user: {
@@ -43,6 +45,7 @@ export function AppShell({
     email?: string | null;
     role: UserRole;
   };
+  counts?: SidebarCounts;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -60,6 +63,7 @@ export function AppShell({
       label: "Pendientes",
       href: "/tickets",
       icon: Clock,
+      badge: counts?.pendingCount,
       active:
         pathname === "/tickets" &&
         !unassignedParam &&
@@ -71,6 +75,7 @@ export function AppShell({
             label: "Sin asignar",
             href: "/tickets?status=ALL&unassigned=true",
             icon: UserX,
+            badge: counts?.unassignedCount,
             active: pathname === "/tickets" && unassignedParam,
           },
         ]
@@ -79,6 +84,7 @@ export function AppShell({
       label: "Resueltos",
       href: "/tickets?status=DONE",
       icon: CheckCircle2,
+      badge: undefined,
       active:
         pathname === "/tickets" && !unassignedParam && statusParam === "DONE",
     },
@@ -86,6 +92,7 @@ export function AppShell({
       label: "Todos los tickets",
       href: "/tickets?status=ALL",
       icon: Layers,
+      badge: undefined,
       active:
         pathname === "/tickets" && !unassignedParam && statusParam === "ALL",
     },
@@ -96,18 +103,21 @@ export function AppShell({
       label: "Dashboard",
       href: "/dashboard",
       icon: BarChart3,
+      badge: undefined,
       active: pathname === "/dashboard",
     },
     {
       label: "Monitor SLA",
       href: "/sla",
       icon: Activity,
+      badge: counts?.slaRiskCount,
       active: pathname === "/sla",
     },
     {
       label: "Base de conocimiento",
       href: "/kb",
       icon: BookOpen,
+      badge: undefined,
       active: pathname === "/kb",
     },
     ...(isAdmin
@@ -116,6 +126,7 @@ export function AppShell({
             label: "Usuarios y roles",
             href: "/admin/users",
             icon: Users,
+            badge: undefined,
             active: pathname === "/admin/users",
           },
         ]
@@ -151,18 +162,31 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     item.active
                       ? "bg-slate-900 text-white"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
-                  <Icon
-                    className={`h-4 w-4 ${
-                      item.active ? "text-sky-400" : "text-slate-400"
-                    }`}
-                  />
-                  <span>{item.label}</span>
+                  <span className="inline-flex items-center gap-2.5">
+                    <Icon
+                      className={`h-4 w-4 ${
+                        item.active ? "text-sky-400" : "text-slate-400"
+                      }`}
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                        item.active
+                          ? "bg-white/20 text-white"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -179,18 +203,31 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     item.active
                       ? "bg-slate-900 text-white"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
-                  <Icon
-                    className={`h-4 w-4 ${
-                      item.active ? "text-sky-400" : "text-slate-400"
-                    }`}
-                  />
-                  <span>{item.label}</span>
+                  <span className="inline-flex items-center gap-2.5">
+                    <Icon
+                      className={`h-4 w-4 ${
+                        item.active ? "text-sky-400" : "text-slate-400"
+                      }`}
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                        item.active
+                          ? "bg-amber-400 text-amber-950"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}

@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { UserPlus } from "lucide-react";
+import { Trash2, UserPlus } from "lucide-react";
 import {
   assignTicketAction,
   changeTicketPriorityAction,
   changeTicketStatusAction,
+  deleteTicketAction,
 } from "@/app/actions/tickets";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,6 +48,7 @@ export function TicketControls({
   const [error, setError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
   const isStaff = actorRole === "AGENTE" || actorRole === "ADMIN";
+  const isAdmin = actorRole === "ADMIN";
 
   const allowedNext = getAllowedNextStatuses({
     from: status,
@@ -75,6 +77,17 @@ export function TicketControls({
     setError(null);
     startTransition(async () => {
       const res = await assignTicketAction(ticketId, nextId || null);
+      if (res?.error) setError(res.error);
+    });
+  }
+
+  function handleDelete() {
+    if (!window.confirm("¿Eliminar este ticket y sus adjuntos de forma permanente?")) {
+      return;
+    }
+    setError(null);
+    startTransition(async () => {
+      const res = await deleteTicketAction(ticketId);
       if (res?.error) setError(res.error);
     });
   }
@@ -186,6 +199,22 @@ export function TicketControls({
               )}
             </div>
           </>
+        )}
+
+        {isAdmin && (
+          <div className="border-t border-slate-100 pt-3">
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={pending}
+              onClick={handleDelete}
+              className="w-full justify-center"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Eliminar ticket
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>

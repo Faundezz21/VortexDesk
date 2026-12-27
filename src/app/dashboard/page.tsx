@@ -13,6 +13,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSidebarCounts } from "@/lib/ticket-queries";
 import { evaluateSlaStatus } from "@/lib/sla";
 import {
   TICKET_PRIORITY_LABELS,
@@ -31,7 +32,7 @@ export default async function DashboardPage() {
   const isStaff =
     session.user.role === "AGENTE" || session.user.role === "ADMIN";
 
-  const [tickets, recentEvents, agents] = await Promise.all([
+  const [tickets, recentEvents, agents, sidebarCounts] = await Promise.all([
     prisma.ticket.findMany({
       where: isStaff ? undefined : { authorId: session.user.id },
       select: {
@@ -60,6 +61,7 @@ export default async function DashboardPage() {
           select: { id: true, name: true, role: true },
         })
       : Promise.resolve([]),
+    getSidebarCounts(session.user.id, session.user.role as UserRole),
   ]);
 
   const total = tickets.length;
@@ -101,6 +103,7 @@ export default async function DashboardPage() {
           email: session.user.email,
           role: session.user.role as UserRole,
         }}
+        counts={sidebarCounts}
       >
         <div className="space-y-6">
           <div>

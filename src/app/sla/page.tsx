@@ -13,6 +13,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { evaluateSlaStatus, SLA_HOURS_BY_PRIORITY } from "@/lib/sla";
 import { REOPEN_WINDOW_DAYS } from "@/lib/state-machine";
+import { getSidebarCounts } from "@/lib/ticket-queries";
 import type { TicketPriority, TicketStatus, UserRole } from "@/lib/types";
 
 export default async function SlaMonitorPage() {
@@ -24,16 +25,19 @@ export default async function SlaMonitorPage() {
   const isStaff =
     session.user.role === "AGENTE" || session.user.role === "ADMIN";
 
-  const activeTickets = await prisma.ticket.findMany({
-    where: {
-      status: { notIn: ["RESUELTO", "CERRADO"] },
-      ...(isStaff ? {} : { authorId: session.user.id }),
-    },
-    include: {
-      author: { select: { name: true } },
-      assignee: { select: { name: true } },
-    },
-  });
+  const [activeTickets, sidebarCounts] = await Promise.all([
+    prisma.ticket.findMany({
+      where: {
+        status: { notIn: ["RESUELTO", "CERRADO"] },
+        ...(isStaff ? {} : { authorId: session.user.id }),
+      },
+      include: {
+        author: { select: { name: true } },
+        assignee: { select: { name: true } },
+      },
+    }),
+    getSidebarCounts(session.user.id, session.user.role as UserRole),
+  ]);
 
   const evaluated = activeTickets
     .map((t) => ({
@@ -55,6 +59,7 @@ export default async function SlaMonitorPage() {
           email: session.user.email,
           role: session.user.role as UserRole,
         }}
+        counts={sidebarCounts}
       >
         <div className="space-y-6">
           <div>
